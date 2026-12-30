@@ -1,0 +1,151 @@
+#
+# ---------------------------------------------------------------------
+# HYCOM v2.3 on Betzy, Intel ifx, for combination 3:
+# HYCOM 2.3 + CICE 6 + NUOPC coupler.
+#
+# Used by bin/compile_hycom_cice_nuopc.sh as
+#     make nuopc ARCH=Linux.betzy.ifx_nuopc TYPE=mpi
+# which builds objects only. The objects are then put into libhycom.a
+# and linked by the coupler.
+#
+# The target is 'nuopc', not 'esmf': the esmf target also builds
+# mod_esmf_utils.o, which cannot compile against ESMF 8 when
+# NERSC_USE_ESMF is unset. See the Makefile.
+#
+# Do NOT use this file for combinations 1 and 2. They keep using
+# Linux.betzy.ifort_cice.V22 and Linux.betzy.ifort_cice.V23.
+#
+# The flags are deliberately the same as CICE 6's Macros.betzy_intel,
+# so that HYCOM, CICE 6, the coupler and ESMF are one toolchain.
+# CICE 6 side (clean CICE_BASIC, configuration/scripts/machines):
+#     MPIFC := mpiifx
+#     MPICC := mpiicx
+#     FFLAGS := -fp-model precise -convert big_endian -assume byterecl \
+#               -ftz -traceback -align array64byte -xHost
+#     -qopenmp when ICE_THREADED is true
+# If that file changes, change this one with it.
+#
+# Modules: see env.betzy_ifx, in the CICE checkout on branch
+# CICE6_NERSC, configuration/scripts/machines/
+# ---------------------------------------------------------------------
+
+# MACROS      DESCRIPTIONS:
+#
+# FC:         Fortran 90 compiler.
+# FCFFLAGS:   Fortran 90 compilation flags.
+# CC:         C compiler.
+# CCFLAGS:    C compilation flags.
+# CPP:        cpp preprocessor (may be implied by FC).
+# CPPFLAGS:   cpp -D macro flags.
+# LD:         Loader.
+# LDFLAGS:    Loader flags.
+# EXTRALIBS:  Extra local libraries (if any).
+
+FC            = mpiifx
+CC            = mpiicx
+CPP           = cpp -P
+LD            = $(FC)
+
+# --- -r8 is for HYCOM only. CICE 6 must NOT get it: CICE sets its own
+# --- kinds, and -r8 there would change ice_kinds_mod.
+FCFFLAGS      = -g -traceback -O2 -fp-model precise -convert big_endian \
+                -assume byterecl -ftz -align array64byte -xHost -r8
+
+CCFLAGS       = -O2 -fp-model precise -xHost
+
+# --- OpenMP. All parts must agree: HYCOM, CICE 6, the coupler and ESMF
+# --- are either all threaded or none. Set THREADED=false to turn off.
+THREADED     ?= true
+ifeq ($(THREADED), true)
+  FCFFLAGS   += -qopenmp
+  CCFLAGS    += -qopenmp
+endif
+
+LDFLAGS       = $(FCFFLAGS)
+
+# ---------------------------------------------------------------------
+# Equation of state.
+#
+# This is the one experiment-dependent thing in an otherwise
+# experiment-independent build. SIGVER in EXPT.src chooses it for
+# combinations 1 and 2; here it is set when the library is built.
+# bin/compile_hycom_cice_nuopc.sh passes it in and names the build directory after
+# it, so several can live side by side.
+#
+# Defaults match Linux.betzy.ifort_cice.V23: sigma-0, 7 term.
+# ---------------------------------------------------------------------
+OCN_SIG      ?= -DEOS_SIG0
+OCN_EOS      ?= -DEOS_7T
+
+# ---------------------------------------------------------------------
+# CPP flags.
+#
+# USE_NUOPC_CESMBETA + DMI_CICE_COUPLED is the DMI coupling interface,
+# and it is already present in HYCOM_NERSC_src_v2.3. It is the same pair
+# that DMI_mods/HYCOM-src/Make_DMI_hycom.csh sets.
+#
+# NERSC_USE_ESMF and USE_ESMF4 must NOT be set. Without them mod_hycom
+# does not "use ESMF" at all, so HYCOM needs no ESMF include and no ESMF
+# library. Only the coupler links ESMF.
+#
+# DMI also sets -DDMI and its own extras (-DMASSLESS_1MM -DHYBGEN_DENFIX
+# -DRDNEST_MASK -DLATBDT_NPLINE3 -DKAPPAF_CENTERED). Those are DMI
+# choices, not NERSC ones, and are left out on purpose.
+# ---------------------------------------------------------------------
+CPPFLAGS      = -DIA32 -DREAL8 -DMPI -DSERIAL_IO -DNAN2003 -DTIMER -DRELO \
+                $(OCN_SIG) $(OCN_EOS) \
+                -DNERSC_HYCOM_CICE \
+                -DUSE_NUOPC_CESMBETA -DDMI_CICE_COUPLED
+
+# ---------------------------------------------------------------------
+# netCDF.
+#
+# NERSC's HYCOM needs it, for mod_netcdf_util.F90 and mod_archiv_nc.F90.
+# DMI's HYCOM does not have those files, which is why DMI's config has
+# an empty EXTRALIBS. This is a real difference between the two, not an
+# oversight.
+#
+# NETCDF_FORTRAN_ROOT comes from module netCDF-Fortran/4.6.2-iimpi-2025b.
+# The literal path is what CICE 6's Macros.betzy_intel falls back to.
+# ---------------------------------------------------------------------
+NETCDF_PATH  ?= $(NETCDF_FORTRAN_ROOT)
+ifeq ($(NETCDF_PATH),)
+  NETCDF_PATH = /cluster/software/netCDF-Fortran/4.6.2-iimpi-2025b
+endif
+
+INCLUDES      = -I$(NETCDF_PATH)/include
+FCFFLAGS     := $(FCFFLAGS) $(INCLUDES)
+
+EXTRALIBS     = -L$(NETCDF_PATH)/lib -lnetcdff -lnetcdf
+
+# --- FABM / ECOSMO, off by default. Switch on with
+# --- export COMPILE_BIOMODEL=yes
+ifeq ($(COMPILE_BIOMODEL), yes)
+   CPPFLAGS  += -D_FABM_ -I${HOME}/local/fabm/hycom/include
+   EXTRALIBS += -L${HOME}/local/fabm/hycom/lib64 -lfabm
+endif
+
+#
+# --- generic make definitions
+#
+SHELL         = /bin/sh
+RM            = \rm -f
+
+#
+# rules.
+#
+
+.c.o:
+	$(CC) $(CPPFLAGS) $(CCFLAGS) -c $*.c
+
+.f.o:
+	$(FC)             $(FCFFLAGS) -c $*.f
+
+.F.o:
+	$(FC) $(CPPFLAGS) $(FCFFLAGS) -c $*.F
+
+.f90.o:
+	$(FC)             $(FCFFLAGS) -c $*.f90
+
+.F90.o:
+	$(FC) $(CPPFLAGS) $(FCFFLAGS) -c $*.F90

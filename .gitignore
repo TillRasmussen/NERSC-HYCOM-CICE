@@ -626,3 +626,6 @@ hycom/hycom_ALL/hycom_2.2.72_ALL/topo/src_2.2.72/topo_smooth_skip
 hycom/hycom_ALL/hycom_2.2.72_ALL/topo/src_2.2.72/topo_subset
 hycom/hycom_ALL/hycom_2.2.72_ALL/topo/src_2.2.72/topo_zcells
 hycom/hycom_ALL/hycom_2.2.72_ALL/topo/src_2.2.72/topo_zthin 
+
+# Build directory of bin/compile_hycom_cice_nuopc.sh (HYCOM 2.3 + CICE 6 + NUOPC)
+/build_nuopc/

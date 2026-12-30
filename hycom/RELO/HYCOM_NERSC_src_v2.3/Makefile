@@ -62,6 +62,27 @@ hycom:	$(MODS_HYCOM) $(OBJS) hycom.o
 esmf:	$(MODS) $(OBJS)
 	@echo "--- ESMF hycom component has been built ---"
 
+# --- NUOPC: objects only, for combination 3 (HYCOM 2.3 + CICE 6).
+# --- bin/compile_hycom_cice_nuopc.sh archives them into libhycom.a, which the
+# --- NUOPC coupler links.
+#
+# --- Same as the esmf target, minus mod_esmf_utils.o. That file does
+# --- "use ESMF" unconditionally, falling back to the ESMF 4 name
+# --- ESMF_Mod when NERSC_USE_ESMF is not set, so it cannot compile
+# --- against ESMF 8. It is only needed by hycom_cice.F90 and
+# --- hycom_cice_nersc.F90, the ESMF driver mains, and nothing in
+# --- MODS or OBJS depends on it. HYCOM itself needs no ESMF here:
+# --- without NERSC_USE_ESMF and USE_ESMF4, mod_hycom.F90 does not use
+# --- ESMF at all.
+#
+# --- This target is additive. The esmf, hycom_cice and
+# --- hycom_cice_nersc targets are untouched, so combinations 1 and 2
+# --- build exactly as before.
+MODS_NUOPC = $(filter-out mod_esmf_utils.o,$(MODS))
+
+nuopc:	$(MODS_NUOPC) $(OBJS)
+	@echo "--- NUOPC hycom component has been built ---"
+
 hycom_cice:	$(MODS) $(OBJS) mod_OICPL.o hycom_cice.o
 	$(LD)  $(LDFLAGS) -o hycom_cice \
                              hycom_cice.o mod_OICPL.o \
