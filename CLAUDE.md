@@ -587,17 +587,32 @@ changed, so combinations 1 and 2 cannot be affected:
 
 ### ESMF on Betzy
 
-There is an ESMF module on Betzy, but not which one. `env.betzy_ifx`
-therefore does not name it: it derives `ESMFMKFILE` from `EBROOTESMF`
-if the module sets only that, and otherwise prints what to do.
+**`ESMF/8.9.0-intel-2025b`** (decided). It is in `env.betzy_ifx`, so
+nothing has to be built. It is the only ESMF module on Betzy on the
+same toolchain as the other two: `intel/2025b` is the Intel compilers
+with Intel MPI, the same `iimpi-2025b` that netCDF-Fortran is built on.
+8.9.0 is well past 7, so NUOPC is in it.
 
-TODO: on Betzy, run `module avail ESMF`, then put the module into
-`env.betzy_ifx`. It must be ESMF 8 or later, for NUOPC, and built with
-the same `iimpi-2025b` toolchain. Read the compiler out of its
-`esmf.mk`, do not trust the directory name: the local ESMF is in a
-directory called `openmpi` and was built with Intel MPI.
-If no module matches, ESMF has to be built on Betzy, as DMI does on
-Boreas.
+The others on Betzy must not be used here. `ESMF/8.3.0-iomkl-2022a` is
+Intel compilers with **OpenMPI**, and it is loaded by default on at
+least one account, so the `module purge` in `env.betzy_ifx` matters.
+`ESMF/8.3.0-intel-2022a` has the right MPI but 2022a compilers. All the
+`-foss-` ones are GCC with OpenMPI. A mismatch appears as unresolved
+MPI symbols or unreadable `.mod` files at link time, not as a clear
+message.
+
+Always read the compiler out of `esmf.mk` rather than trusting a name:
+the ESMF on the local box sits in a directory called `openmpi` and was
+built with Intel MPI. `compile_hycom_cice_nuopc.sh` prints it.
+
+**Debug:** there is no debug build of the new ESMF on Betzy. The only
+ones are `ESMF/8.3.0-{foss,intel}-2022a-debug`, which are old and on
+the wrong toolchain. This does not block a normal debug run:
+`compile_hycom_cice_nuopc.sh -d` makes HYCOM and CICE debug, and they
+link against the optimised ESMF without trouble. Only debugging inside
+ESMF itself would need a debug ESMF, and that would mean dropping every
+part to 8.3.0 and 2022a compilers, or building ESMF on Betzy as DMI
+does on Boreas. Decide that if it comes up; do not mix toolchains.
 
 Betzy is an HPC system, so: do not submit jobs there without asking.
 - Test grid and period: TODO. `TP0a1.00/expt_01.0` is the smallest
