@@ -187,9 +187,14 @@ HC_FILE="hycom_${compiler}"
 CICE_FILE="cice_${compiler}"
 
 # --- CICE 6 and coupler checkouts. Guessed if not given.
+# --- CICE 6 must be the CICE6_NERSC branch, which carries the betzy_ifx
+# --- machine files. CICE6_NERSC/CICE is a git worktree of it.
+# --- CICE_BASIC/CICE is deliberately NOT in this list: that checkout is
+# --- on main and has no betzy_ifx, so it would only fail later with a
+# --- confusing "no Macros" message.
 : "${CICE6_DIR:=}"
 if [ -z "$CICE6_DIR" ] ; then
-   for d in "${NHCROOT}/cice/CICE6" "${NHCROOT}/../CICE_BASIC/CICE" ; do
+   for d in "${NHCROOT}/cice/CICE6" "${NHCROOT}/../CICE6_NERSC/CICE" ; do
       [ -d "$d/cicecore" ] && CICE6_DIR=$(cd "$d" && pwd) && break
    done
 fi

@@ -174,9 +174,10 @@ All paths are below `~/git_repo/`.
 
 | Part | Where | Version |
 |---|---|---|
-| NERSC system | `NERSC-HYCOM-CICE/` (github.com/nansencenter) | `develop`, a47935e2 |
+| NERSC system | `NERSC-HYCOM-CICE/`, branch `CICE6` off `develop` 55321adc | work goes to the fork, github.com/TillRasmussen |
 | DMI coupler | `DMI_HYCOM_CICE/` (github.com/TillRasmussen) | `master`, 5c31a2f, 2026-10-26 |
-| CICE 6 | `CICE_BASIC/CICE/` (github.com/CICE-Consortium) | 6.6.3, 650d5e01 |
+| CICE 6, clean | `CICE_BASIC/CICE/`, branch `main` | 6.6.3, 650d5e01 |
+| CICE 6, NERSC | `CICE6_NERSC/CICE/`, worktree, branch `CICE6_NERSC` | + betzy_ifx files |
 | DMI system | `DMI/HYCOM_CICE/` | `main`, 517dd8b |
 | DMI HYCOM | `DMI/HYCOM_CICE/src/HYCOM-src_20261216.tgz`, plus `src/DMI_mods/HYCOM-src/` | 2026-12-16 |
 | DMI changes in CICE 6 | `DMI/HYCOM_CICE/src/DMI_mods/CICE/` | 2026-12-16 |
@@ -193,15 +194,33 @@ DMI's changes to HYCOM are only: `mod_hycom.F90`, `mod_momtum.F90`,
 ### CICE 6 source (decided)
 
 Work on branch `CICE6_NERSC`, taken off clean `CICE_BASIC/CICE` at
-6.6.3, 650d5e01. NERSC's additions to CICE go on that branch, in CICE's
-own layout, not into the NERSC repository. Do not copy `DMI_mods/CICE/`
-into either.
+6.6.3, 650d5e01, and pushed to `github.com/TillRasmussen/CICE`. NERSC's
+additions to CICE go on that branch, in CICE's own layout, not into the
+NERSC repository. Do not copy `DMI_mods/CICE/` into either.
 
-Note that `main` in `CICE_BASIC/CICE` has some uncommitted changes that
-belong to another piece of work (`io_suite.ts`, `set_nml.alltracers`,
-`set_nml.pondtopo`, `histall_suite.ts`). `CICE6_NERSC` was branched from
-the commit, not from the working tree, so they are not part of it. Do
-not commit them.
+**Two directories, one repository.** `CICE6_NERSC/CICE/` is a git
+worktree of `CICE_BASIC/CICE`, so the branch has a working directory of
+its own:
+
+| Directory | Branch | What it is |
+|---|---|---|
+| `CICE_BASIC/CICE/` | `main` | yours, another piece of work. Leave alone. |
+| `CICE6_NERSC/CICE/` | `CICE6_NERSC` | this work |
+
+- Build and edit in `CICE6_NERSC/CICE/`.
+  `compile_hycom_cice_nuopc.sh` looks there, and deliberately does not
+  look in `CICE_BASIC/CICE`, which is on `main` and has no
+  `betzy_ifx` files.
+- They share one `.git`, so a commit on either is visible to both, but
+  a branch can only be checked out in one worktree at a time.
+- `icepack` is a submodule and was initialised separately in the
+  worktree. A new worktree needs
+  `git submodule update --init --recursive`.
+- `main` in `CICE_BASIC/CICE` carries uncommitted changes that belong
+  to that other work (`io_suite.ts`, `set_nml.alltracers`,
+  `set_nml.pondtopo`, `histall_suite.ts`). `CICE6_NERSC` was branched
+  from the commit, not the working tree, so they are not part of it.
+  Do not commit them.
 
 - This means combination 3 does not reproduce DMI's own runs bit for bit.
   DMI's CICE changes are a large one in `ice_calendar.F90`, small ones in
